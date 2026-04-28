@@ -1,0 +1,13 @@
+name = "machine-learning-hub"
+compatibility_date = "2024-04-01"
+
+[[tunnel]]
+name = "ml-hub-tunnel"
+id = "969a8da9-d08c-417d-82e6-14633fcda4f8"
+
+[[tunnel.ingress]]
+hostname = "your-domain.com"
+service = "http://localhost:3000"
+
+[[tunnel.ingress]]
+service = "http_status:404"

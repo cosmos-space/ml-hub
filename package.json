@@ -1,0 +1,33 @@
+{
+  "name": "machine-learning-hub",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "tunnel:dev": "npx wrangler tunnel run 969a8da9-d08c-417d-82e6-14633fcda4f8",
+    "tunnel:prod": "npx wrangler tunnel run 969a8da9-d08c-417d-82e6-14633fcda4f8",
+    "setup:dns": "npx wrangler tunnel route dns 969a8da9-d08c-417d-82e6-14633fcda4f8 your-domain.com"
+  },
+  "dependencies": {
+    "@types/jsonwebtoken": "^9.0.10",
+    "better-sqlite3": "^9.2.2",
+    "jsonwebtoken": "^9.0.3",
+    "next": "16.2.3",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.2.3",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "wrangler": "^4.85.0"
+  }
+}

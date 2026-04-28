@@ -1,0 +1,7 @@
+tunnel: ml-hub-tunnel
+credentials-file: /path/to/your/credentials.json
+
+ingress:
+  - hostname: your-domain.com
+    service: http://localhost:3000
+  - service: http_status:404
