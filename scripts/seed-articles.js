@@ -1,5 +1,5 @@
-const db = require("../lib/db");
-const crypto = require("crypto");
+import db from "../lib/db.js";
+import crypto from "crypto";
 
 function createArticle(title, content) {
   const id = crypto.randomUUID();

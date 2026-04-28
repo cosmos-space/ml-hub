@@ -21,10 +21,6 @@ export default function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "unread" | "archived">("unread");
 
-  useEffect(() => {
-    loadNotifications();
-  }, [filter]);
-
   const loadNotifications = async () => {
     setLoading(true);
     try {
@@ -48,6 +44,10 @@ export default function NotificationsPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    loadNotifications();
+  }, [filter, loadNotifications]);
 
   const handleNotificationAction = async (notificationId: string, action: "dismiss" | "delete") => {
     try {
@@ -299,7 +299,7 @@ export default function NotificationsPage() {
               ].map((tab) => (
                 <button
                   key={tab.key}
-                  onClick={() => setFilter(tab.key as any)}
+                  onClick={() => setFilter(tab.key as "all" | "unread" | "archived")}
                   style={{
                     padding: "0.75rem 1rem",
                     border: "none",

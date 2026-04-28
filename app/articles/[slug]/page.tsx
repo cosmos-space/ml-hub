@@ -94,7 +94,7 @@ export default function ArticleDetailPage() {
     return () => {
       isMounted.current = false;
     };
-  }, [slug]);
+  }, [slug, addNotification]);
 
   const handleAddComment = async () => {
     if (!article) {
@@ -124,9 +124,10 @@ export default function ArticleDetailPage() {
       setNewAuthor("");
       setNewBody("");
       addNotification("success", "Comment posted.");
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      addNotification("error", err.message || "Failed to post comment.");
+      const error = err as Error;
+      addNotification("error", error.message || "Failed to post comment.");
     } finally {
       setSubmitting(false);
     }

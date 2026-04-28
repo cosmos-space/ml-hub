@@ -15,7 +15,7 @@ type Notification = {
 export default function NotificationCenter() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
-  const { addNotification } = useNotifications();
+  const { } = useNotifications();
 
   useEffect(() => {
     const loadNotifications = async () => {

@@ -29,7 +29,7 @@ export function createUser(username: string, email: string, password: string): U
 export function findUserByEmail(email: string): (User & { password_hash: string }) | null {
   const row = db
     .prepare("SELECT id, username, email, password_hash FROM users WHERE email = ?")
-    .get(email) as any;
+    .get(email) as (User & { password_hash: string }) | undefined;
   if (!row) return null;
   return row;
 }
@@ -65,9 +65,10 @@ export function createJWTToken(user: User): string {
 export function verifyJWTToken(token: string): User | null {
   try {
     const secret = process.env.JWT_SECRET || 'fallback-secret';
-    const decoded = jwt.verify(token, secret) as any;
+    const decoded = jwt.verify(token, secret) as { id: string; username: string; email: string };
     return { id: decoded.id, username: decoded.username, email: decoded.email };
   } catch (error) {
+    console.error('JWT verification error:', error);
     return null;
   }
 }
@@ -81,7 +82,7 @@ export async function getUserFromSession(): Promise<User | null> {
     .prepare(
       "SELECT users.id, users.username, users.email FROM sessions JOIN users ON sessions.user_id = users.id WHERE sessions.id = ?"
     )
-    .get(sessionId) as any;
+    .get(sessionId) as { id: string; username: string; email: string } | undefined;
   if (!row) return null;
   return { id: row.id, username: row.username, email: row.email };
 }

@@ -8,7 +8,7 @@ export async function GET() {
 
   const row = db
     .prepare("SELECT bio FROM profiles WHERE id = ?")
-    .get(user.id) as any;
+    .get(user.id) as { bio: string } | undefined;
 
   if (!row) {
     return NextResponse.json({ bio: "" });

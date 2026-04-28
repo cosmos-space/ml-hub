@@ -21,8 +21,8 @@ export default function FakeModeBanner() {
       }}
     >
       {useFake
-        ? "FAKE MODE: Supabase calls are disabled"
-        : "REAL MODE: Supabase is active"}
+        ? "FAKE MODE: Using local database"
+        : "REAL MODE: Database is active"}
     </div>
   );
 }
