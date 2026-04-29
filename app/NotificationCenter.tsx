@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useNotifications } from "./NotificationContext";
+import { authFetch } from "@/lib/api";
 
 type Notification = {
   id: string;
@@ -20,7 +21,7 @@ export default function NotificationCenter() {
   useEffect(() => {
     const loadNotifications = async () => {
       try {
-        const res = await fetch("/api/notifications");
+        const res = await authFetch("/api/notifications");
         const data = await res.json();
         setNotifications(data.notifications || []);
       } catch (error) {
@@ -39,9 +40,8 @@ export default function NotificationCenter() {
 
   const dismissNotification = async (notificationId: string) => {
     try {
-      const res = await fetch("/api/notifications", {
+      const res = await authFetch("/api/notifications", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ notificationId }),
       });
 

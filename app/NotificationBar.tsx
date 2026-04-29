@@ -1,9 +1,38 @@
 "use client";
 
 import { useNotifications } from "./NotificationContext";
+import { useEffect, useState } from "react";
 
 export default function NotificationBar() {
   const { notifications, removeNotification } = useNotifications();
+  const [fadingOut, setFadingOut] = useState<Set<number>>(new Set());
+
+  // Handle auto-removal with fade-out
+  useEffect(() => {
+    notifications.forEach((n) => {
+      if (!fadingOut.has(n.id)) {
+        // Start fading out after 4 seconds
+        const fadeTimer = setTimeout(() => {
+          setFadingOut((prev) => new Set(prev).add(n.id));
+        }, 4000);
+
+        // Remove after 5 seconds total
+        const removeTimer = setTimeout(() => {
+          removeNotification(n.id);
+          setFadingOut((prev) => {
+            const next = new Set(prev);
+            next.delete(n.id);
+            return next;
+          });
+        }, 5000);
+
+        return () => {
+          clearTimeout(fadeTimer);
+          clearTimeout(removeTimer);
+        };
+      }
+    });
+  }, [notifications, fadingOut, removeNotification]);
 
   if (notifications.length === 0) return null;
 
@@ -24,6 +53,8 @@ export default function NotificationBar() {
         if (n.type === "success") bg = "rgba(22,163,74,0.95)";
         if (n.type === "error") bg = "rgba(220,38,38,0.95)";
 
+        const isFadingOut = fadingOut.has(n.id);
+
         return (
           <div
             key={n.id}
@@ -40,11 +71,21 @@ export default function NotificationBar() {
               alignItems: "flex-start",
               justifyContent: "space-between",
               gap: "0.5rem",
+              opacity: isFadingOut ? 0 : 1,
+              transform: isFadingOut ? "translateX(20px)" : "translateX(0)",
+              transition: "opacity 0.3s ease-out, transform 0.3s ease-out",
             }}
           >
             <span style={{ flex: 1 }}>{n.message}</span>
             <button
-              onClick={() => removeNotification(n.id)}
+              onClick={() => {
+                removeNotification(n.id);
+                setFadingOut((prev) => {
+                  const next = new Set(prev);
+                  next.delete(n.id);
+                  return next;
+                });
+              }}
               style={{
                 border: "none",
                 background: "transparent",

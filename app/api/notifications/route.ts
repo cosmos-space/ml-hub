@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import db from "@/lib/db";
-import { getUserFromSession } from "@/lib/auth";
+import { getUserFromTokenOrSession } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await getUserFromSession();
+    const user = await getUserFromTokenOrSession(req);
     if (!user) {
       return NextResponse.json({ notifications: [] });
     }
@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getUserFromSession();
+    const user = await getUserFromTokenOrSession(req);
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useNotifications } from "../../NotificationContext";
+import { authFetch } from "@/lib/api";
 
 type Notification = {
   id: string;
@@ -20,12 +21,14 @@ export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<"all" | "unread" | "archived">("unread");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
   const loadNotifications = async () => {
     setLoading(true);
     try {
       const includeDismissed = filter === "all" || filter === "archived";
-      const res = await fetch(`/api/notifications?includeDismissed=${includeDismissed}`);
+      const res = await authFetch(`/api/notifications?includeDismissed=${includeDismissed}`);
       const data = await res.json();
       
       let filteredNotifications = data.notifications || [];
@@ -45,21 +48,44 @@ export default function NotificationsPage() {
     }
   };
 
+  // Load notifications when the page is opened AND when filter changes.
   useEffect(() => {
     loadNotifications();
-  }, [filter, loadNotifications]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter]);
 
-  const handleNotificationAction = async (notificationId: string, action: "dismiss" | "delete") => {
+  useEffect(() => {
+    const check = () => {
+      if (typeof window === "undefined") return;
+      setIsMobile(window.innerWidth < 768);
+    };
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
+  const handleNotificationAction = async (
+    notificationId: string,
+    action: "dismiss" | "delete"
+  ) => {
     try {
-      const res = await fetch("/api/notifications", {
+      const res = await authFetch("/api/notifications", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notificationId, action: action === "delete" ? "delete" : undefined }),
+        body: JSON.stringify({
+          notificationId,
+          action: action === "delete" ? "delete" : undefined,
+        }),
       });
 
       if (res.ok) {
-        setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
-        addNotification("success", action === "delete" ? "Notification deleted" : "Notification dismissed");
+        addNotification(
+          "success",
+          action === "delete"
+            ? "Notification deleted"
+            : "Notification archived"
+        );
+        // Reload from server to reflect latest state and filter correctly
+        await loadNotifications();
       } else {
         addNotification("error", "Failed to update notification");
       }
@@ -84,6 +110,10 @@ export default function NotificationsPage() {
         return "👋";
       case "new_article":
         return "📝";
+      case "comment_reply":
+        return "💬";
+      case "comment_reaction":
+        return "👍";
       default:
         return "🔔";
     }
@@ -95,7 +125,7 @@ export default function NotificationsPage() {
         minHeight: "100vh",
         display: "flex",
         flexDirection: "column",
-        background: "#020617",
+        background: "var(--bg-main)",
         color: "#e5e7eb",
         fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
@@ -104,12 +134,12 @@ export default function NotificationsPage() {
       <header
         style={{
           borderBottom: "1px solid rgba(31,41,55,0.9)",
-          padding: "0.75rem 1.75rem",
+          padding: isMobile ? "0.75rem 1rem" : "0.75rem 1.75rem",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           background:
-            "linear-gradient(to right, rgba(15,23,42,0.97), rgba(15,23,42,0.9))",
+            "linear-gradient(to right, rgba(15,23,42,0.97), var(--bg-main))",
         }}
       >
         <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
@@ -129,34 +159,53 @@ export default function NotificationsPage() {
           </span>
         </div>
 
-        <button
-          onClick={() => router.push("/dashboard")}
-          style={{
-            padding: "0.4rem 0.9rem",
-            borderRadius: "999px",
-            border: "1px solid rgba(75,85,99,0.9)",
-            background: "transparent",
-            color: "#e5e7eb",
-            cursor: "pointer",
-            fontSize: 13,
-          }}
-        >
-          Back to Dashboard
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+          {isMobile && (
+            <button
+              onClick={() => setSidebarOpen((v) => !v)}
+              style={{
+                padding: "0.4rem 0.7rem",
+                borderRadius: "999px",
+                border: "1px solid rgba(75,85,99,0.9)",
+                background: "transparent",
+                color: "#e5e7eb",
+                cursor: "pointer",
+                fontSize: 13,
+              }}
+            >
+              {sidebarOpen ? "Close" : "Menu"}
+            </button>
+          )}
+          <button
+            onClick={() => router.push("/dashboard")}
+            style={{
+              padding: "0.4rem 0.9rem",
+              borderRadius: "999px",
+              border: "1px solid rgba(75,85,99,0.9)",
+              background: "transparent",
+              color: "#e5e7eb",
+              cursor: "pointer",
+              fontSize: 13,
+            }}
+          >
+            Back
+          </button>
+        </div>
       </header>
 
       {/* Main layout: sidebar + content */}
-      <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
-        {/* Sidebar */}
-        <aside
-          style={{
-            width: 220,
-            borderRight: "1px solid rgba(31,41,55,0.9)",
-            padding: "1.25rem 1rem",
-            background:
-              "radial-gradient(circle at top, rgba(15,23,42,0.98), #020617)",
-          }}
-        >
+      <div style={{ display: "flex", flex: 1, minHeight: 0, position: "relative" }}>
+        {/* Sidebar desktop */}
+        {!isMobile && (
+          <aside
+            style={{
+              width: 220,
+              borderRight: "1px solid rgba(31,41,55,0.9)",
+              padding: "1.25rem 1rem",
+              background:
+                "radial-gradient(circle at top, rgba(15,23,42,0.98), var(--bg-main))",
+            }}
+          >
           <nav
             style={{
               display: "flex",
@@ -258,15 +307,158 @@ export default function NotificationsPage() {
             </button>
           </nav>
         </aside>
+        )}
+
+        {/* Mobile sidebar overlay */}
+        {isMobile && sidebarOpen && (
+          <div
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 40,
+              background: "rgba(15,23,42,0.9)",
+            }}
+            onClick={() => setSidebarOpen(false)}
+          >
+            <aside
+              style={{
+                width: "80%",
+                maxWidth: 260,
+                height: "100%",
+                borderRight: "1px solid rgba(31,41,55,0.9)",
+                padding: "1.25rem 1rem",
+                background:
+                  "radial-gradient(circle at top, rgba(15,23,42,0.98), var(--bg-main))",
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <nav
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "0.35rem",
+                  fontSize: 14,
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 11,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.08em",
+                    color: "#6b7280",
+                    marginBottom: "0.45rem",
+                  }}
+                >
+                  Overview
+                </span>
+
+                <button
+                  style={{
+                    textAlign: "left",
+                    padding: "0.45rem 0.75rem",
+                    borderRadius: "0.55rem",
+                    border: "none",
+                    background: "rgba(15,23,42,0.9)",
+                    color: "#e5e7eb",
+                    cursor: "default",
+                    fontSize: 13,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <span>All notifications</span>
+                  <span style={{ fontSize: 10, color: "#9ca3af" }}>Now</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setSidebarOpen(false);
+                    router.push("/dashboard");
+                  }}
+                  style={{
+                    textAlign: "left",
+                    padding: "0.45rem 0.75rem",
+                    borderRadius: "0.55rem",
+                    border: "none",
+                    background: "transparent",
+                    color: "#cbd5f5",
+                    cursor: "pointer",
+                    fontSize: 13,
+                  }}
+                >
+                  Dashboard
+                </button>
+
+                <button
+                  onClick={() => {
+                    setSidebarOpen(false);
+                    router.push("/dashboard/articles");
+                  }}
+                  style={{
+                    textAlign: "left",
+                    padding: "0.45rem 0.75rem",
+                    borderRadius: "0.55rem",
+                    border: "none",
+                    background: "transparent",
+                    color: "#cbd5f5",
+                    cursor: "pointer",
+                    fontSize: 13,
+                  }}
+                >
+                  Articles
+                </button>
+
+                <button
+                  onClick={() => {
+                    setSidebarOpen(false);
+                    router.push("/dashboard/notifications");
+                  }}
+                  style={{
+                    textAlign: "left",
+                    padding: "0.45rem 0.75rem",
+                    borderRadius: "0.55rem",
+                    border: "none",
+                    background: "transparent",
+                    color: "#cbd5f5",
+                    cursor: "pointer",
+                    fontSize: 13,
+                  }}
+                >
+                  Notifications
+                </button>
+
+                <button
+                  onClick={() => {
+                    setSidebarOpen(false);
+                    router.push("/dashboard/profile");
+                  }}
+                  style={{
+                    textAlign: "left",
+                    padding: "0.45rem 0.75rem",
+                    borderRadius: "0.55rem",
+                    border: "none",
+                    background: "transparent",
+                    color: "#cbd5f5",
+                    cursor: "pointer",
+                    fontSize: 13,
+                  }}
+                >
+                  Profile
+                </button>
+              </nav>
+            </aside>
+          </div>
+        )}
 
         {/* Content area */}
         <section
           style={{
             flex: 1,
-            padding: "1.5rem 2rem",
+            padding: isMobile ? "1rem 1rem 1.5rem" : "1.5rem 2rem",
             overflowY: "auto",
             background:
-              "radial-gradient(circle at top left, rgba(30,64,175,0.15), transparent 55%), #020617",
+              "radial-gradient(circle at top left, rgba(30,64,175,0.15), transparent 55%), var(--bg-main)",
           }}
         >
           {/* Page title + filters */}

@@ -17,11 +17,23 @@ export function createUser(username: string, email: string, password: string): U
   const id = crypto.randomUUID();
   const password_hash = hashPassword(password);
   const created_at = new Date().toISOString();
+  const email_verification_token = crypto.randomUUID();
+  const email_verification_expires_at = new Date(
+    Date.now() + 5 * 60 * 1000
+  ).toISOString(); // 5 minutes
 
   const stmt = db.prepare(
-    "INSERT INTO users (id, username, email, password_hash, created_at) VALUES (?, ?, ?, ?, ?)"
+    "INSERT INTO users (id, username, email, password_hash, email_verified, email_verification_token, email_verification_expires_at, created_at) VALUES (?, ?, ?, ?, 0, ?, ?, ?)"
   );
-  stmt.run(id, username, email, password_hash, created_at);
+  stmt.run(
+    id,
+    username,
+    email,
+    password_hash,
+    email_verification_token,
+    email_verification_expires_at,
+    created_at
+  );
 
   return { id, username, email };
 }

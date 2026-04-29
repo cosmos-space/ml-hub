@@ -24,3 +24,71 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.font-georgia {
+  font-family: Georgia, "Times New Roman", Times, serif;
+}
+
+/* Theme color variables */
+body {
+  --bg-main: #020617;
+  --bg-card: #0f172a;
+  --accent-1: #38bdf8;
+  --accent-2: #6366f1;
+}
+
+/* Slate Galaxy (default) */
+body[data-theme="slate_galaxy"] {
+  --bg-main: #020617;
+  --bg-card: #0f172a;
+  --accent-1: #38bdf8;
+  --accent-2: #6366f1;
+}
+
+/* Papyrus Beige (brown to wheat) */
+body[data-theme="papyrus_beige"] {
+  --bg-main: #1f130a;
+  --bg-card: #3b2a18;
+  --accent-1: #d6a85b;
+  --accent-2: #f5deb3;
+}
+
+/* Sour Gum (pink-yellow) */
+body[data-theme="sour_gum"] {
+  --bg-main: #1f0a14;
+  --bg-card: #3b1022;
+  --accent-1: #fb7185;
+  --accent-2: #facc15;
+}
+
+/* Seagrass (teal to green) */
+body[data-theme="seagrass"] {
+  --bg-main: #022c22;
+  --bg-card: #064e3b;
+  --accent-1: #14b8a6;
+  --accent-2: #22c55e;
+}
+
+/* Cotton Candy (cyan to pink) */
+body[data-theme="cotton_candy"] {
+  --bg-main: #02111f;
+  --bg-card: #042f2e;
+  --accent-1: #22d3ee;
+  --accent-2: #ec4899;
+}
+
+/* Lavender Fields (red-violet to indigo) */
+body[data-theme="lavender_fields"] {
+  --bg-main: #1a1025;
+  --bg-card: #312e81;
+  --accent-1: #a855f7;
+  --accent-2: #4f46e5;
+}
+
+/* Classic black & white */
+body[data-theme="classic_bw"] {
+  --bg-main: #000000;
+  --bg-card: #111827;
+  --accent-1: #ffffff;
+  --accent-2: #e5e7eb;
+}

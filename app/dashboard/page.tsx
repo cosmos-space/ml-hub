@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useNotifications } from "../NotificationContext";
-import { authFetch } from "../../lib/api";
+import { authFetch } from "@/lib/api";
 
 type TopArticle = { id: string; title: string; views: number };
 
@@ -12,6 +12,8 @@ export default function Dashboard() {
   const { addNotification } = useNotifications();
   const [username, setUsername] = useState<string | null>(null);
   const [topArticles, setTopArticles] = useState<TopArticle[]>([]);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
 
   const loadTopArticles = async () => {
     const topRes = await authFetch("/api/articles/top");
@@ -40,13 +42,24 @@ export default function Dashboard() {
     return () => clearInterval(interval);
   }, []);
 
+  // Detect mobile once on mount
+  useEffect(() => {
+    const check = () => {
+      if (typeof window === "undefined") return;
+      setIsMobile(window.innerWidth < 768);
+    };
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
   return (
     <main
       style={{
         minHeight: "100vh",
         display: "flex",
         flexDirection: "column",
-        background: "#020617",
+        background: "var(--bg-main)",
         color: "#e5e7eb",
         fontFamily: "system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
       }}
@@ -55,15 +68,15 @@ export default function Dashboard() {
       <header
         style={{
           borderBottom: "1px solid rgba(31,41,55,0.9)",
-          padding: "0.75rem 1.75rem",
+          padding: "0.75rem 1.0rem 0.75rem 1.75rem",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           background:
-            "linear-gradient(to right, rgba(15,23,42,0.97), rgba(15,23,42,0.9))",
+            "linear-gradient(to right, rgba(15,23,42,0.97), var(--bg-main))",
           position: "sticky",
           top: 0,
-          zIndex: 20,
+          zIndex: 30,
         }}
       >
         <div style={{ display: "flex", alignItems: "baseline", gap: "0.5rem" }}>
@@ -84,13 +97,29 @@ export default function Dashboard() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+          {isMobile && (
+            <button
+              onClick={() => setSidebarOpen((v) => !v)}
+              style={{
+                padding: "0.4rem 0.7rem",
+                borderRadius: "999px",
+                border: "1px solid rgba(75,85,99,0.9)",
+                background: "transparent",
+                color: "#e5e7eb",
+                cursor: "pointer",
+                fontSize: 13,
+              }}
+            >
+              {sidebarOpen ? "Close menu" : "Menu"}
+            </button>
+          )}
           <span style={{ fontSize: 13, color: "#9ca3af" }}>
             {username ? username : "Checking session..."}
           </span>
           <button
             onClick={async () => {
               try {
-                const res = await fetch("/api/auth/logout", { method: "POST" });
+                const res = await authFetch("/api/auth/logout", { method: "POST" });
                 if (!res.ok) {
                   addNotification("error", "Failed to log out.");
                   return;
@@ -102,14 +131,15 @@ export default function Dashboard() {
               }
             }}
             style={{
-              padding: "0.4rem 0.9rem",
+              padding: "0.45rem 0.85rem",
               borderRadius: "999px",
               border: "none",
-              background: "linear-gradient(135deg, #f97316, #ef4444)",
-              color: "#020617",
+              background:
+                "linear-gradient(135deg, var(--accent-1), var(--accent-2))",
+              color: "var(--bg-main)",
+              fontSize: 13,
               fontWeight: 600,
               cursor: "pointer",
-              fontSize: 13,
             }}
           >
             Log out
@@ -123,18 +153,20 @@ export default function Dashboard() {
           display: "flex",
           flex: 1,
           minHeight: 0,
+          position: "relative",
         }}
       >
-        {/* Sidebar */}
-        <aside
-          style={{
-            width: 220,
-            borderRight: "1px solid rgba(31,41,55,0.9)",
-            padding: "1.25rem 1rem",
-            background:
-              "radial-gradient(circle at top, rgba(15,23,42,0.98), #020617)",
-          }}
-        >
+        {/* Sidebar - desktop inline */}
+        {!isMobile && (
+          <aside
+            style={{
+              width: 220,
+              borderRight: "1px solid rgba(31,41,55,0.9)",
+              padding: "1.25rem 1rem",
+              background:
+                "radial-gradient(circle at top, rgba(15,23,42,0.98), var(--bg-main))",
+            }}
+          >
           <nav
             style={{
               display: "flex",
@@ -223,15 +255,139 @@ export default function Dashboard() {
             </button>
           </nav>
         </aside>
+        )}
+
+        {/* Mobile sidebar overlay */}
+        {isMobile && sidebarOpen && (
+          <div
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 40,
+              background: "rgba(15,23,42,0.9)",
+            }}
+            onClick={() => setSidebarOpen(false)}
+          >
+            <aside
+              style={{
+                width: "80%",
+                maxWidth: 260,
+                height: "100%",
+                borderRight: "1px solid rgba(31,41,55,0.9)",
+                padding: "1.25rem 1rem",
+                background:
+                  "radial-gradient(circle at top, rgba(15,23,42,0.98), var(--bg-main))",
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <nav
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "0.35rem",
+                  fontSize: 14,
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 11,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.08em",
+                    color: "#6b7280",
+                    marginBottom: "0.45rem",
+                  }}
+                >
+                  Overview
+                </span>
+
+                <button
+                  style={{
+                    textAlign: "left",
+                    padding: "0.45rem 0.75rem",
+                    borderRadius: "0.55rem",
+                    border: "none",
+                    background: "rgba(15,23,42,0.9)",
+                    color: "#e5e7eb",
+                    cursor: "default",
+                    fontSize: 13,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <span>Dashboard home</span>
+                  <span style={{ fontSize: 10, color: "#9ca3af" }}>Now</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setSidebarOpen(false);
+                    router.push("/dashboard/articles");
+                  }}
+                  style={{
+                    textAlign: "left",
+                    padding: "0.45rem 0.75rem",
+                    borderRadius: "0.55rem",
+                    border: "none",
+                    background: "transparent",
+                    color: "#cbd5f5",
+                    cursor: "pointer",
+                    fontSize: 13,
+                  }}
+                >
+                  Articles
+                </button>
+
+                <button
+                  onClick={() => {
+                    setSidebarOpen(false);
+                    router.push("/dashboard/notifications");
+                  }}
+                  style={{
+                    textAlign: "left",
+                    padding: "0.45rem 0.75rem",
+                    borderRadius: "0.55rem",
+                    border: "none",
+                    background: "transparent",
+                    color: "#cbd5f5",
+                    cursor: "pointer",
+                    fontSize: 13,
+                  }}
+                >
+                  Notifications
+                </button>
+
+                <button
+                  onClick={() => {
+                    setSidebarOpen(false);
+                    router.push("/dashboard/profile");
+                  }}
+                  style={{
+                    textAlign: "left",
+                    padding: "0.45rem 0.75rem",
+                    borderRadius: "0.55rem",
+                    border: "none",
+                    background: "transparent",
+                    color: "#cbd5f5",
+                    cursor: "pointer",
+                    fontSize: 13,
+                  }}
+                >
+                  Profile
+                </button>
+              </nav>
+            </aside>
+          </div>
+        )}
 
         {/* Content area */}
         <section
           style={{
             flex: 1,
-            padding: "1.5rem 2rem",
+            padding: isMobile ? "1rem 1rem 1.5rem" : "1.5rem 2rem",
             overflowY: "auto",
             background:
-              "radial-gradient(circle at top left, rgba(30,64,175,0.15), transparent 55%), #020617",
+              "radial-gradient(circle at top left, rgba(30,64,175,0.15), transparent 55%), var(--bg-main)",
           }}
         >
           {/* Page title + subheading */}
@@ -254,8 +410,10 @@ export default function Dashboard() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "minmax(0, 2fr) minmax(0, 1.2fr)",
-              gap: "1.5rem",
+              gridTemplateColumns: isMobile
+                ? "minmax(0, 1fr)"
+                : "minmax(0, 2fr) minmax(0, 1.2fr)",
+              gap: "1.25rem",
             }}
           >
             {/* Left: Top 5 (hero-style first article) */}
@@ -319,11 +477,10 @@ export default function Dashboard() {
                         marginBottom: "1.25rem",
                         borderRadius: "1rem",
                         padding: "1.25rem 1.4rem",
-                        border: "1px solid rgba(59,130,246,0.5)",
-                        background:
-                          "linear-gradient(135deg, rgba(15,23,42,0.96), rgba(17,24,39,0.98))",
+                        border: "1px solid var(--accent-1)",
+                        background: "var(--bg-card)",
                         boxShadow:
-                          "0 20px 40px rgba(15,23,42,0.8), 0 0 0 1px rgba(30,64,175,0.3)",
+                          "0 20px 40px rgba(0,0,0,0.7), 0 0 0 1px rgba(30,64,175,0.3)",
                       }}
                     >
                       <div
@@ -331,7 +488,7 @@ export default function Dashboard() {
                           fontSize: 11,
                           textTransform: "uppercase",
                           letterSpacing: "0.14em",
-                          color: "#93c5fd",
+                          color: "var(--accent-1)",
                           marginBottom: "0.5rem",
                         }}
                       >
@@ -383,7 +540,7 @@ export default function Dashboard() {
                       style={{
                         borderRadius: "0.9rem",
                         border: "1px solid rgba(55,65,81,0.9)",
-                        background: "rgba(15,23,42,0.98)",
+                        background: "var(--bg-card)",
                         padding: "0.9rem 1rem",
                       }}
                     >
@@ -476,7 +633,7 @@ export default function Dashboard() {
                 style={{
                   borderRadius: "0.9rem",
                   border: "1px solid rgba(55,65,81,0.9)",
-                  background: "rgba(15,23,42,0.98)",
+                  background: "var(--bg-card)",
                   padding: "1rem 1.1rem",
                   marginBottom: "1rem",
                 }}
@@ -497,8 +654,7 @@ export default function Dashboard() {
                     marginBottom: "0.7rem",
                   }}
                 >
-                  See all your content, including pieces that haven&apos;t hit
-                  the top 5 yet.
+                  Browse all public ML articles in the hub, not just the top 5.
                 </p>
                 <button
                   onClick={() => router.push("/dashboard/articles")}
@@ -516,52 +672,7 @@ export default function Dashboard() {
                 </button>
               </div>
 
-              <div
-                style={{
-                  borderRadius: "0.9rem",
-                  border: "1px dashed rgba(55,65,81,0.9)",
-                  background:
-                    "linear-gradient(135deg, rgba(15,23,42,0.96), rgba(30,64,175,0.18))",
-                  padding: "1rem 1.1rem",
-                }}
-              >
-                <h3
-                  style={{
-                    fontSize: "0.95rem",
-                    fontWeight: 600,
-                    marginBottom: "0.4rem",
-                  }}
-                >
-                  Complete your profile
-                </h3>
-                <p
-                  style={{
-                    fontSize: 13,
-                    color: "#cbd5f5",
-                    marginBottom: "0.7rem",
-                  }}
-                >
-                  Add a name and bio so your content feels more like a real ML
-                  publication.
-                </p>
-                <button
-                  onClick={() => router.push("/dashboard/profile")}
-                  style={{
-                    padding: "0.45rem 0.8rem",
-                    borderRadius: "999px",
-                    border: "none",
-                    background:
-                      "linear-gradient(135deg, #22c55e, #38bdf8)",
-                    color: "#020617",
-                    fontSize: 13,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  Edit profile
-                </button>
-              </div>
-            </div>
+                          </div>
           </div>
         </section>
       </div>

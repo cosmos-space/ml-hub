@@ -1,19 +1,9 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { NotificationProvider } from "./NotificationContext";
 import NotificationBar from "./NotificationBar";
 import NotificationCenter from "./NotificationCenter";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import ThemeProvider from "./ThemeProvider";
 
 export const metadata: Metadata = {
   title: "Create Next App",
@@ -26,16 +16,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">
-        <NotificationProvider>
-          {children}
-          <NotificationBar />
-          <NotificationCenter />
-        </NotificationProvider>
+    <html lang="en" className="h-full antialiased">
+      <body className="min-h-full flex flex-col font-georgia">
+        <ThemeProvider>
+          <NotificationProvider>
+            {children}
+            <NotificationBar />
+            {/* Temporarily disable NotificationCenter for tunnel debugging */}
+            {/* <NotificationCenter /> */}
+          </NotificationProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

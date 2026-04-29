@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import db from "@/lib/db";
 import crypto from "crypto";
+import { getUserFromTokenOrSession } from "@/lib/auth";
 
 interface Comment {
   id: string;
   article_id: string;
+  user_id?: string;
+  parent_id?: string | null;
   author: string;
   body: string;
+  likes: number;
   created_at: string;
 }
 
@@ -26,7 +30,7 @@ export async function GET(
     
     // Get comments for this article
     const comments = db.prepare(`
-      SELECT id, article_id, author, body, created_at 
+      SELECT id, article_id, user_id, parent_id, author, body, likes, created_at 
       FROM comments 
       WHERE article_id = ? 
       ORDER BY created_at DESC
@@ -45,35 +49,97 @@ export async function POST(
 ) {
   try {
     const { slug } = await params;
-    const { author, body } = await req.json();
-    
-    if (!author?.trim() || !body?.trim()) {
-      return NextResponse.json({ error: "Author and body are required" }, { status: 400 });
+    const { author, body, parentId } = await req.json();
+
+    if (!body?.trim()) {
+      return NextResponse.json(
+        { error: "Comment body is required" },
+        { status: 400 }
+      );
     }
-    
-    // First get the article ID from the slug
-    const article = db.prepare("SELECT id FROM articles WHERE slug = ?").get(slug) as { id: string } | undefined;
-    
+
+    // Get user if logged in (for ownership & notifications)
+    const user = await getUserFromTokenOrSession(req);
+
+    // Get article
+    const article = db
+      .prepare("SELECT id, author_id FROM articles WHERE slug = ?")
+      .get(slug) as { id: string; author_id?: string } | undefined;
+
     if (!article) {
-      return NextResponse.json({ error: "Article not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Article not found" },
+        { status: 404 }
+      );
     }
-    
-    // Insert the comment
-    const result = db.prepare(`
-      INSERT INTO comments (id, article_id, author, body, created_at) 
-      VALUES (?, ?, ?, ?, ?)
-    `).run(crypto.randomUUID(), article.id, author.trim(), body.trim(), new Date().toISOString());
-    
-    // Get the inserted comment
-    const comment = db.prepare(`
-      SELECT id, article_id, author, body, created_at 
-      FROM comments 
-      WHERE rowid = ?
-    `).get(result.lastInsertRowid) as Comment;
-    
+
+    const commentId = crypto.randomUUID();
+    const createdAt = new Date().toISOString();
+    const authorName =
+      author?.trim() ||
+      (user?.username || user?.email) ||
+      "Anonymous";
+
+    // Insert comment
+    const result = db
+      .prepare(
+        `
+      INSERT INTO comments (id, article_id, user_id, parent_id, author, body, likes, created_at) 
+      VALUES (?, ?, ?, ?, ?, ?, 0, ?)
+    `
+      )
+      .run(
+        commentId,
+        article.id,
+        user?.id || null,
+        parentId || null,
+        authorName,
+        body.trim(),
+        createdAt
+      );
+
+    const comment = db
+      .prepare(
+        `SELECT id, article_id, user_id, parent_id, author, body, likes, created_at 
+         FROM comments 
+         WHERE rowid = ?`
+      )
+      .get(result.lastInsertRowid) as Comment;
+
+    // If this is a reply, notify original comment author
+    if (parentId) {
+      const parent = db
+        .prepare(
+          "SELECT id, user_id, author, article_id FROM comments WHERE id = ?"
+        )
+        .get(parentId) as
+        | { id: string; user_id?: string; author: string; article_id: string }
+        | undefined;
+
+      if (parent && parent.user_id && user && parent.user_id !== user.id) {
+        const notificationId = crypto.randomUUID();
+        const notificationCreatedAt = new Date().toISOString();
+        db.prepare(`
+          INSERT INTO notifications (id, user_id, type, title, message, article_id, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+        `).run(
+          notificationId,
+          parent.user_id,
+          "comment_reply",
+          "New reply to your comment",
+          `${authorName} replied to your comment.`,
+          article.id,
+          notificationCreatedAt
+        );
+      }
+    }
+
     return NextResponse.json(comment, { status: 201 });
   } catch (error) {
     console.error("Error creating comment:", error);
-    return NextResponse.json({ error: "Failed to create comment" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to create comment" },
+      { status: 500 }
+    );
   }
 }

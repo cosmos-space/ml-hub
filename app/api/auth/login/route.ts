@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyUser, createSession, createJWTToken } from "@/lib/auth";
 import { cookies } from "next/headers";
+import db from "@/lib/db";
 
 export async function POST(request: Request) {
   const { email, password } = await request.json();
@@ -12,6 +13,17 @@ export async function POST(request: Request) {
   const user = verifyUser(email, password);
   if (!user) {
     return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
+  }
+
+  const row = db
+    .prepare("SELECT email_verified FROM users WHERE id = ?")
+    .get(user.id) as { email_verified: number } | undefined;
+
+  if (!row || row.email_verified !== 1) {
+    return NextResponse.json(
+      { error: "Please verify your email before logging in." },
+      { status: 403 }
+    );
   }
 
   const sessionId = createSession(user.id);

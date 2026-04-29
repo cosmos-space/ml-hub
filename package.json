@@ -7,15 +7,15 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "tunnel:dev": "npx wrangler tunnel run 969a8da9-d08c-417d-82e6-14633fcda4f8",
-    "tunnel:prod": "npx wrangler tunnel run 969a8da9-d08c-417d-82e6-14633fcda4f8",
-    "setup:dns": "npx wrangler tunnel route dns 969a8da9-d08c-417d-82e6-14633fcda4f8 your-domain.com"
+    "tunnel:dev": "npx ngrok http 3000",
+    "tunnel:prod": "npx ngrok http 3000"
   },
   "dependencies": {
     "@types/jsonwebtoken": "^9.0.10",
     "better-sqlite3": "^9.2.2",
     "jsonwebtoken": "^9.0.3",
     "next": "16.2.3",
+    "nodemailer": "^8.0.7",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
@@ -23,10 +23,13 @@
     "@tailwindcss/postcss": "^4",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.2.3",
+    "localtunnel": "^2.0.2",
+    "ngrok": "^5.0.0-beta.2",
     "tailwindcss": "^4",
     "typescript": "^5",
     "wrangler": "^4.85.0"
