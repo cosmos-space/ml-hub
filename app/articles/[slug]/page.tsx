@@ -27,18 +27,58 @@ type Comment = {
   likes?: number;
   article_id?: string;
   user_id?: string;
+  edited_at?: string | null;
+  deleted_by_user?: number;
   replies?: Comment[];
 };
 
 type CommentBlockProps = {
   comment: Comment;
   level: number;
-  onReply: (id: string) => void;
+  onReply: (id: string, author: string) => void;
   onLike: (id: string) => void;
+  onToggleReplies: (id: string) => void;
+  areRepliesHidden: (id: string) => boolean;
+  onEdit: (id: string, body: string) => void;
+  onDelete: (id: string) => void;
+  replyToId: string | null;
+  replyBody: string;
+  setReplyBody: (value: string) => void;
+  submitting: boolean;
+  onSubmitReply: (parentId: string) => void;
+  editingCommentId: string | null;
+  editBody: string;
+  setEditBody: (value: string) => void;
+  onSubmitEdit: (commentId: string) => void;
+  currentUserId: string | null;
+  currentUserIsAdmin: boolean;
 };
 
-function CommentBlock({ comment, level, onReply, onLike }: CommentBlockProps) {
+function CommentBlock({
+  comment,
+  level,
+  onReply,
+  onLike,
+  onToggleReplies,
+  areRepliesHidden,
+  onEdit,
+  onDelete,
+  replyToId,
+  replyBody,
+  setReplyBody,
+  submitting,
+  onSubmitReply,
+  editingCommentId,
+  editBody,
+  setEditBody,
+  onSubmitEdit,
+  currentUserId,
+  currentUserIsAdmin,
+}: CommentBlockProps) {
   const indent = Math.min(level, 3) * 16;
+  const canModify =
+    currentUserIsAdmin ||
+    (!!currentUserId && !!comment.user_id && currentUserId === comment.user_id);
 
   return (
     <div
@@ -79,12 +119,17 @@ function CommentBlock({ comment, level, onReply, onLike }: CommentBlockProps) {
       <p
         style={{
           fontSize: 13,
-          color: "#e5e7eb",
+          color: comment.deleted_by_user === 1 ? "#9ca3af" : "#e5e7eb",
           whiteSpace: "pre-wrap",
           marginBottom: "0.25rem",
         }}
       >
         {comment.body}
+        {comment.edited_at && comment.deleted_by_user !== 1 && (
+          <span style={{ fontSize: 11, color: "#9ca3af", marginLeft: 6 }}>
+            (edited)
+          </span>
+        )}
       </p>
       <div
         style={{
@@ -109,7 +154,7 @@ function CommentBlock({ comment, level, onReply, onLike }: CommentBlockProps) {
           👍 {comment.likes || 0}
         </button>
         <button
-          onClick={() => onReply(comment.id)}
+          onClick={() => onReply(comment.id, comment.author)}
           style={{
             border: "none",
             background: "transparent",
@@ -121,8 +166,206 @@ function CommentBlock({ comment, level, onReply, onLike }: CommentBlockProps) {
         >
           Reply
         </button>
+        {comment.replies && comment.replies.length > 0 && (
+          <button
+            onClick={() => onToggleReplies(comment.id)}
+            style={{
+              border: "none",
+              background: "transparent",
+              color: "#9ca3af",
+              cursor: "pointer",
+              fontSize: 12,
+              padding: 0,
+            }}
+          >
+            {areRepliesHidden(comment.id)
+              ? `Show replies (${comment.replies.length})` 
+              : `Hide replies (${comment.replies.length})`}
+          </button>
+        )}
+        {canModify && (
+          <>
+            <button
+              onClick={() => onEdit(comment.id, comment.body)}
+              style={{
+                border: "none",
+                background: "transparent",
+                color: "#facc15",
+                cursor: "pointer",
+                fontSize: 12,
+                padding: 0,
+              }}
+            >
+              Edit
+            </button>
+            <button
+              onClick={() => onDelete(comment.id)}
+              style={{
+                border: "none",
+                background: "transparent",
+                color: "#fca5a5",
+                cursor: "pointer",
+                fontSize: 12,
+                padding: 0,
+              }}
+            >
+              Delete
+            </button>
+          </>
+        )}
       </div>
+
+      {/* Inline reply box for this comment */}
+      {replyToId === comment.id && comment.deleted_by_user !== 1 && (
+        <div
+          style={{
+            marginTop: "0.4rem",
+          }}
+        >
+          <textarea
+            placeholder="Write your reply..."
+            value={replyBody}
+            onChange={(e) => setReplyBody(e.target.value)}
+            disabled={submitting}
+            rows={2}
+            style={{
+              width: "100%",
+              padding: "0.4rem 0.6rem",
+              borderRadius: "0.6rem",
+              border: "1px solid #4b5563",
+              background: "var(--bg-main)",
+              color: "#e5e7eb",
+              fontSize: 13,
+              resize: "vertical",
+              marginBottom: "0.35rem",
+            }}
+          />
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "flex-end",
+              gap: "0.4rem",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setReplyBody("");
+                onReply("", "");
+              }}
+              style={{
+                padding: "0.3rem 0.7rem",
+                borderRadius: "999px",
+                border: "1px solid #4b5563",
+                background: "transparent",
+                color: "#e5e7eb",
+                fontSize: 12,
+                cursor: "pointer",
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => onSubmitReply(comment.id)}
+              disabled={submitting}
+              style={{
+                padding: "0.35rem 0.8rem",
+                borderRadius: "999px",
+                border: "none",
+                background:
+                  "linear-gradient(135deg, var(--accent-1), var(--accent-2))",
+                color: "var(--bg-main)",
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: submitting ? "default" : "pointer",
+                opacity: submitting ? 0.7 : 1,
+              }}
+            >
+              {submitting ? "Replying…" : "Reply"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Inline edit box for this comment */}
+      {editingCommentId === comment.id &&
+        comment.deleted_by_user !== 1 &&
+        canModify && (
+          <div
+            style={{
+              marginTop: "0.4rem",
+            }}
+          >
+            <textarea
+              placeholder="Edit your comment..."
+              value={editBody}
+              onChange={(e) => setEditBody(e.target.value)}
+              disabled={submitting}
+              rows={2}
+              style={{
+                width: "100%",
+                padding: "0.4rem 0.6rem",
+                borderRadius: "0.6rem",
+                border: "1px solid #4b5563",
+                background: "var(--bg-main)",
+                color: "#e5e7eb",
+                fontSize: 13,
+                resize: "vertical",
+                marginBottom: "0.35rem",
+              }}
+            />
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                gap: "0.4rem",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setEditBody("");
+                  onEdit("", "");
+                }}
+                style={{
+                  padding: "0.3rem 0.7rem",
+                  borderRadius: "999px",
+                  border: "1px solid #4b5563",
+                  background: "transparent",
+                  color: "#e5e7eb",
+                  fontSize: 12,
+                  cursor: "pointer",
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => onSubmitEdit(comment.id)}
+                disabled={submitting}
+                style={{
+                  padding: "0.35rem 0.8rem",
+                  borderRadius: "999px",
+                  border: "none",
+                  background:
+                    "linear-gradient(135deg, var(--accent-1), var(--accent-2))",
+                  color: "var(--bg-main)",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: submitting ? "default" : "pointer",
+                  opacity: submitting ? 0.7 : 1,
+                }}
+              >
+                {submitting ? "Saving…" : "Save"}
+              </button>
+            </div>
+          </div>
+        )}
+
       {comment.replies &&
+        comment.replies.length > 0 &&
+        !areRepliesHidden(comment.id) &&
         comment.replies.map((r) => (
           <CommentBlock
             key={r.id}
@@ -130,6 +373,21 @@ function CommentBlock({ comment, level, onReply, onLike }: CommentBlockProps) {
             level={level + 1}
             onReply={onReply}
             onLike={onLike}
+            onToggleReplies={onToggleReplies}
+            areRepliesHidden={areRepliesHidden}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            replyToId={replyToId}
+            replyBody={replyBody}
+            setReplyBody={setReplyBody}
+            submitting={submitting}
+            onSubmitReply={onSubmitReply}
+            editingCommentId={editingCommentId}
+            editBody={editBody}
+            setEditBody={setEditBody}
+            onSubmitEdit={onSubmitEdit}
+            currentUserId={currentUserId}
+            currentUserIsAdmin={currentUserIsAdmin}
           />
         ))}
     </div>
@@ -146,6 +404,9 @@ export default function ArticleDetailPage() {
   const [article, setArticle] = useState<Article | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [currentUserIsAdmin, setCurrentUserIsAdmin] = useState(false);
+
   const [comments, setComments] = useState<Comment[]>([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [newAuthor, setNewAuthor] = useState("");
@@ -153,6 +414,10 @@ export default function ArticleDetailPage() {
   const [submitting, setSubmitting] = useState(false);
   const [replyToId, setReplyToId] = useState<string | null>(null);
   const [replyBody, setReplyBody] = useState("");
+  const [hiddenReplies, setHiddenReplies] = useState<Set<string>>(new Set());
+
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editBody, setEditBody] = useState("");
 
   // Track if we've already counted a view for this slug in this browser session
   const hasCountedViewForThisSession = () => {
@@ -179,6 +444,9 @@ export default function ArticleDetailPage() {
       const userData = await userRes.json();
       const user = userData.user;
       if (!user) return;
+
+      setCurrentUserId(user.id || null);
+      setCurrentUserIsAdmin(user.is_admin === 1);
 
       let displayName: string | null = null;
 
@@ -415,6 +683,129 @@ export default function ArticleDetailPage() {
     } catch (err) {
       console.error(err);
       addNotification("error", "Failed to react to comment.");
+    }
+  };
+
+  const handleStartReply = (commentId: string, author: string) => {
+    const mention = author ? `@${author} ` : "";
+    setReplyToId(commentId);
+    setReplyBody((prev) => (prev.trim() ? prev : mention));
+  };
+
+  const handleToggleRepliesHidden = (commentId: string) => {
+    setHiddenReplies((prev) => {
+      const next = new Set(prev);
+      if (next.has(commentId)) next.delete(commentId);
+      else next.add(commentId);
+      return next;
+    });
+  };
+
+  const areRepliesHidden = (commentId: string) => hiddenReplies.has(commentId);
+
+  const handleStartEdit = (commentId: string, body: string) => {
+    if (!commentId) {
+      setEditingCommentId(null);
+      setEditBody("");
+      return;
+    }
+    setEditingCommentId(commentId);
+    setEditBody(body);
+  };
+
+  const handleSubmitEdit = async (commentId: string) => {
+    if (!editBody.trim()) {
+      addNotification("error", "Please write something.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/comments/${commentId}/edit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ body: editBody.trim() }),
+      });
+      const data = await res.json();
+      if (res.status === 401) {
+        addNotification("error", data.error || "Please log in to edit comments.");
+        router.push("/auth");
+        return;
+      }
+      if (!res.ok) {
+        addNotification("error", data.error || "Failed to edit comment.");
+        return;
+      }
+
+      // reload comments tree
+      const res2 = await fetch(`/api/articles/${slug}/comments`);
+      const data2 = await res2.json();
+      if (res2.ok) {
+        const flat = (data2 || []) as Comment[];
+        const byId = new Map<string, Comment>();
+        flat.forEach((c) => byId.set(c.id, { ...c, replies: [] }));
+        const roots: Comment[] = [];
+        byId.forEach((c) => {
+          if (c.parent_id && byId.has(c.parent_id)) {
+            byId.get(c.parent_id)!.replies!.push(c);
+          } else {
+            roots.push(c);
+          }
+        });
+        setComments(roots);
+      }
+
+      setEditingCommentId(null);
+      setEditBody("");
+      addNotification("success", "Comment edited.");
+    } catch (err) {
+      console.error(err);
+      addNotification("error", "Failed to edit comment.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    if (!window.confirm("Delete this comment?")) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/comments/${commentId}/delete`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (res.status === 401) {
+        addNotification("error", data.error || "Please log in to delete comments.");
+        router.push("/auth");
+        return;
+      }
+      if (!res.ok) {
+        addNotification("error", data.error || "Failed to delete comment.");
+        return;
+      }
+
+      const res2 = await fetch(`/api/articles/${slug}/comments`);
+      const data2 = await res2.json();
+      if (res2.ok) {
+        const flat = (data2 || []) as Comment[];
+        const byId = new Map<string, Comment>();
+        flat.forEach((c) => byId.set(c.id, { ...c, replies: [] }));
+        const roots: Comment[] = [];
+        byId.forEach((c) => {
+          if (c.parent_id && byId.has(c.parent_id)) {
+            byId.get(c.parent_id)!.replies!.push(c);
+          } else {
+            roots.push(c);
+          }
+        });
+        setComments(roots);
+      }
+
+      addNotification("success", "Comment deleted.");
+    } catch (err) {
+      console.error(err);
+      addNotification("error", "Failed to delete comment.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -901,8 +1292,23 @@ export default function ArticleDetailPage() {
                 key={c.id}
                 comment={c}
                 level={0}
-                onReply={(id) => setReplyToId(id)}
+                onReply={handleStartReply}
                 onLike={handleToggleLikeComment}
+                onToggleReplies={handleToggleRepliesHidden}
+                areRepliesHidden={areRepliesHidden}
+                onEdit={handleStartEdit}
+                onDelete={handleDeleteComment}
+                replyToId={replyToId}
+                replyBody={replyBody}
+                setReplyBody={setReplyBody}
+                submitting={submitting}
+                onSubmitReply={handleReply}
+                editingCommentId={editingCommentId}
+                editBody={editBody}
+                setEditBody={setEditBody}
+                onSubmitEdit={handleSubmitEdit}
+                currentUserId={currentUserId}
+                currentUserIsAdmin={currentUserIsAdmin}
               />
             ))}
           </div>

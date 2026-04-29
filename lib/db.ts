@@ -129,6 +129,12 @@ try {
 try {
   db.prepare("ALTER TABLE comments ADD COLUMN likes INTEGER NOT NULL DEFAULT 0").run();
 } catch {}
+try {
+  db.prepare("ALTER TABLE comments ADD COLUMN edited_at TEXT").run();
+} catch {}
+try {
+  db.prepare("ALTER TABLE comments ADD COLUMN deleted_by_user INTEGER NOT NULL DEFAULT 0").run();
+} catch {}
 
 // Add email verification columns to users if missing
 try {

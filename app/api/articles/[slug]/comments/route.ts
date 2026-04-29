@@ -12,6 +12,8 @@ interface Comment {
   body: string;
   likes: number;
   created_at: string;
+  edited_at?: string | null;
+  deleted_by_user?: number;
 }
 
 export async function GET(
@@ -30,7 +32,7 @@ export async function GET(
     
     // Get comments for this article
     const comments = db.prepare(`
-      SELECT id, article_id, user_id, parent_id, author, body, likes, created_at 
+      SELECT id, article_id, user_id, parent_id, author, body, likes, created_at, edited_at, deleted_by_user 
       FROM comments 
       WHERE article_id = ? 
       ORDER BY created_at DESC
@@ -100,7 +102,7 @@ export async function POST(
 
     const comment = db
       .prepare(
-        `SELECT id, article_id, user_id, parent_id, author, body, likes, created_at 
+        `SELECT id, article_id, user_id, parent_id, author, body, likes, created_at, edited_at, deleted_by_user 
          FROM comments 
          WHERE rowid = ?`
       )
